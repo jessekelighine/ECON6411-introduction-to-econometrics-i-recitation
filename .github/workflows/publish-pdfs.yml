@@ -34,20 +34,27 @@ jobs:
           fi
           mkdir -p dist
           for dir in "${dirs[@]}"; do
-            make -C "$dir"
-            pdf="$dir/$dir.pdf"
-            if [ ! -f "$pdf" ]; then
-              echo "Expected $pdf but it was not found" >&2
+            if [ -f "$dir/index.qmd" ]; then
+              # Quarto note: the HTML is rendered locally and committed
+              out="$dir/$dir.html"
+            else
+              make -C "$dir"
+              out="$dir/$dir.pdf"
+            fi
+            if [ ! -f "$out" ]; then
+              echo "Expected $out but it was not found" >&2
               exit 1
             fi
-            cp "$pdf" dist/
+            cp "$out" dist/
           done
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: pdfs
-          path: dist/*.pdf
+          path: |
+            dist/*.pdf
+            dist/*.html
           if-no-files-found: error
 
   release:
@@ -66,4 +73,55 @@ jobs:
       - name: Publish Release Assets
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/*.pdf
+          files: |
+            dist/*.pdf
+            dist/*.html
+
+  pages:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: true
+    steps:
+      - name: Download PDFs and HTML notes
+        uses: actions/download-artifact@v4
+        with:
+          name: pdfs
+          path: site
+
+      - name: Write landing page
+        run: |
+          set -euo pipefail
+          cd site
+          {
+            echo '<!doctype html>'
+            echo '<html lang="en"><head><meta charset="utf-8">'
+            echo '<meta name="viewport" content="width=device-width, initial-scale=1">'
+            echo '<title>ECON6411 Recitation Notes</title>'
+            echo '<style>body{font-family:system-ui,sans-serif;max-width:40rem;margin:2rem auto;padding:0 1rem;line-height:1.6}a{color:#e50000}</style>'
+            echo '</head><body>'
+            echo '<h1>ECON6411: Introduction to Econometrics I</h1>'
+            echo '<p>Recitation notes, Fall 2026, Columbia University.</p>'
+            echo '<ul>'
+            for f in $(ls *.pdf *.html | grep -v '^index.html$' | sort); do
+              echo "<li><a href=\"$f\">${f%.*}</a> (${f##*.})</li>"
+            done
+            echo '</ul></body></html>'
+          } > index.html
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

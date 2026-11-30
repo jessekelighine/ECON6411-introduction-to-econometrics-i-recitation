@@ -1,0 +1,6 @@
+method,"Heteroskedastic, $n=20$","Heteroskedastic, $n=40$","Clustered, $G=10$","Clustered, $G=20$"
+Normal,0.1575,0.1075,0.1505,0.1115
+Residual,0.089,0.077,NA,NA
+Pairs,0.05,0.0485,0.0455,0.056
+Wild,0.072,0.0555,0.071,0.065
+"Wild, restricted",0.0495,0.044,0.05,0.0495

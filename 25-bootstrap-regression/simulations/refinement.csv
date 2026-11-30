@@ -1,0 +1,51 @@
+n,test,method,rate,error
+10,One-sided,Normal,0.16754,0.11753999999999999
+10,One-sided,"Pairs, non-studentized",0.17982,0.12982
+10,One-sided,"Pairs, percentile-t",0.08064,0.03064
+10,One-sided,"Wild, Rademacher",0.1393,0.0893
+10,One-sided,"Wild, Mammen",0.13656,0.08655999999999998
+10,Two-sided,Normal,0.1457,0.0957
+10,Two-sided,"Pairs, non-studentized",0.14902,0.09902000000000001
+10,Two-sided,"Pairs, percentile-t",0.07172,0.021720000000000003
+10,Two-sided,"Wild, Rademacher",0.10644,0.056440000000000004
+10,Two-sided,"Wild, Mammen",0.12892,0.07892
+20,One-sided,Normal,0.12234,0.07234
+20,One-sided,"Pairs, non-studentized",0.13406,0.08406000000000001
+20,One-sided,"Pairs, percentile-t",0.06582,0.01582
+20,One-sided,"Wild, Rademacher",0.10866,0.058660000000000004
+20,One-sided,"Wild, Mammen",0.09102,0.04102
+20,Two-sided,Normal,0.10022,0.05022
+20,Two-sided,"Pairs, non-studentized",0.10288,0.052879999999999996
+20,Two-sided,"Pairs, percentile-t",0.06124,0.01124
+20,Two-sided,"Wild, Rademacher",0.08406,0.03405999999999999
+20,Two-sided,"Wild, Mammen",0.0888,0.0388
+40,One-sided,Normal,0.09722,0.04722
+40,One-sided,"Pairs, non-studentized",0.10634,0.05634
+40,One-sided,"Pairs, percentile-t",0.0578,0.0077999999999999944
+40,One-sided,"Wild, Rademacher",0.09044,0.040440000000000004
+40,One-sided,"Wild, Mammen",0.0677,0.017699999999999994
+40,Two-sided,Normal,0.07808,0.028079999999999994
+40,Two-sided,"Pairs, non-studentized",0.07944,0.029439999999999994
+40,Two-sided,"Pairs, percentile-t",0.0551,0.0051
+40,Two-sided,"Wild, Rademacher",0.07014,0.02013999999999999
+40,Two-sided,"Wild, Mammen",0.06692,0.01691999999999999
+80,One-sided,Normal,0.08016,0.030159999999999992
+80,One-sided,"Pairs, non-studentized",0.08696,0.03695999999999999
+80,One-sided,"Pairs, percentile-t",0.05332,0.0033199999999999966
+80,One-sided,"Wild, Rademacher",0.0773,0.02729999999999999
+80,One-sided,"Wild, Mammen",0.0566,0.006599999999999995
+80,Two-sided,Normal,0.06584,0.015839999999999993
+80,Two-sided,"Pairs, non-studentized",0.06596,0.015960000000000002
+80,Two-sided,"Pairs, percentile-t",0.05202,0.002019999999999994
+80,Two-sided,"Wild, Rademacher",0.06136,0.011359999999999995
+80,Two-sided,"Wild, Mammen",0.05608,0.006079999999999995
+160,One-sided,Normal,0.07254,0.02253999999999999
+160,One-sided,"Pairs, non-studentized",0.07708,0.027079999999999993
+160,One-sided,"Pairs, percentile-t",0.05254,0.0025400000000000006
+160,One-sided,"Wild, Rademacher",0.0713,0.0213
+160,One-sided,"Wild, Mammen",0.05418,0.004179999999999996
+160,Two-sided,Normal,0.05994,0.009939999999999997
+160,Two-sided,"Pairs, non-studentized",0.06002,0.010019999999999994
+160,Two-sided,"Pairs, percentile-t",0.05202,0.002019999999999994
+160,Two-sided,"Wild, Rademacher",0.05788,0.007879999999999998
+160,Two-sided,"Wild, Mammen",0.05424,0.004239999999999994

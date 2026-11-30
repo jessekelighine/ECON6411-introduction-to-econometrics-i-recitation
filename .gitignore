@@ -42,3 +42,12 @@ archive
 *.pdfsync
 *.snm
 *.nav
+
+# Quarto
+.quarto/
+*_cache/
+*_files/
+index.html
+
+# Source material for notes (slides, papers, examples); never committed
+references/

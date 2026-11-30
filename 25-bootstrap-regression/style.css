@@ -1,0 +1,9 @@
+/* Link color shared with the LaTeX notes (myred) */
+a {
+  color: rgb(229, 0, 0);
+}
+
+.figure-caption,
+figcaption {
+  font-size: 0.9em;
+}
