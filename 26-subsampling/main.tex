@@ -1,0 +1,363 @@
+%!TEX program = xelatex
+\documentclass[a4paper,12pt]{article}
+\usepackage{fontspec}\defaultfontfeatures{Ligatures=TeX}
+\usepackage[a4paper,vmargin={3cm,3.5cm},hmargin={3cm,3cm}]{geometry}
+%-----------------------------------------------------------------------------%
+\usepackage{settings}
+%-----------------------------------------------------------------------------%
+%%% Title %%%
+\title{G6411 Recitation Notes: Subsampling}
+\author{Jesse Chieh Chen\\\href{mailto:cc5229@columbia.edu}{cc5229@columbia.edu}}
+\date{\today}
+%-----------------------------------------------------------------------------%
+
+\begin{document}
+
+\maketitle
+
+\begin{remark}[Motivation]
+	The bootstrap approximates the sampling distribution of an estimator
+	by recomputing the estimator in a \emph{bootstrap world},
+	where the data are drawn from the empirical distribution $F_n$ instead of the unknown $F_0$.
+	This works when the sampling distribution of the estimator, viewed as a function of the data-generating distribution, is continuous,
+	so that replacing $F_0$ by the nearby $F_n$ barely changes it.
+	It fails for some nonregular estimators, such as the sample maximum.
+	\emph{Subsampling} never leaves the real world:
+	every subsample of the data is itself a sample from $F_0$,
+	so the estimates computed on subsamples are draws from a sampling distribution of the estimator itself,
+	and their empirical distribution estimates it directly.
+	This note compares the two ideas, shows where they differ, and extends subsampling to time series.
+\end{remark}
+
+\section{Two Ways to Approximate a Sampling Distribution}\label{sec-two-ways}
+
+Let $X_1,...,X_n$ be \gls{iid} with unknown \gls{cdf} $F_0$, and let $\widehat\theta_n$ estimate a scalar parameter $\theta_0$.
+Suppose that for some rate $\tau_n$ we have
+\begin{align}\label{eq-limit}
+	\tau_n(\widehat\theta_n-\theta_0)\dto Z,
+\end{align}
+where $Z$ has a continuous \gls{cdf} $G$.
+For inference, we want the sampling \gls{cdf}
+\begin{align}
+	G_n(t,F_0)=P_{F_0}\left(\tau_n(\widehat\theta_n-\theta_0)\le t\right).
+\end{align}
+
+% \begin{remark}[A Thought Experiment]\label{rmk-thought-experiment}
+% 	Suppose we could draw $K$ independent samples of size $n$ from $F_0$ and compute $\tau_n(\widehat\theta_n^{(k)}-\theta_0)$ on each.
+% 	These $K$ values are \gls{iid} draws from $G_n(\cdot,F_0)$,
+% 	so by the Glivenko-Cantelli theorem their empirical \gls{cdf} converges uniformly to $G_n(\cdot,F_0)$ as $K\to\infty$.
+% 	We have only one sample of size $n$, and there are two ways to manufacture many samples from it.
+% 	\begin{enumerate}
+% 		\item \emph{Bootstrap}: keep the sample size $n$, but replace $F_0$ by $F_n$, and draw many samples of size $n$ from $F_n$.
+% 		\item \emph{Subsampling}: keep $F_0$, but reduce the sample size to $m<n$.
+% 			Every subset of $m$ observations is a sample of size $m$ from $F_0$, and the data contain many of them.
+% 	\end{enumerate}
+% \end{remark}
+
+\begin{definition}[Bootstrap Distribution]
+	Draw $X_1^*,...,X_n^*\iidto F_n$ conditional on the data, and compute $\widehat\theta_n^*$ from them.
+	The bootstrap \gls{cdf} is
+	\begin{align}
+		G_n^*(t)=P^*\left(\tau_n(\widehat\theta_n^*-\widehat\theta_n)\le t\right)=G_n(t,F_n),
+	\end{align}
+	the same function $G_n$, but evaluated as if $F_n$ were the true $F_0$.
+\end{definition}
+
+\begin{definition}[Subsampling Distribution]
+	There are $N=\binom nm$ distinct subsets of $m$ observations.
+	Let $\widehat\theta_{n,m}^{(j)}$ be the estimate computed from the $j$-th subset, $j=1,...,N$.
+	The subsampling \gls{cdf} is
+	\begin{align}\label{eq-subsampling}
+		L_{n,m}(t)=\frac1N\sum_{j=1}^N\one\left\{\tau_m(\widehat\theta_{n,m}^{(j)}-\widehat\theta_n)\le t\right\}.
+	\end{align}
+\end{definition}
+
+\begin{remark}[What Each Method Needs]\label{rmk-requirements}
+	The bootstrap approximates $G_n(\cdot,F_0)$ by $G_n(\cdot,F_n)$.
+	By the Glivenko-Cantelli theorem, $F_n$ is close to $F_0$,
+	but this helps only if $G_n(t,F)$ is \emph{continuous in $F$} at $F_0$:
+	a small change in the data-generating distribution must cause only a small change in the sampling distribution.
+	This continuity is problem specific, and it can fail.
+
+	Subsampling makes no approximation of $F_0$ at all.
+	Each $\tau_m(\widehat\theta_{n,m}^{(j)}-\theta_0)$ has \gls{cdf} exactly $G_m(\cdot,F_0)$,
+	so averaging the $N$ indicators estimates $G_m(\cdot,F_0)$, the sampling distribution at sample size $m$.
+	For this to approximate $G_n(\cdot,F_0)$, three things are needed.
+	\begin{enumerate}
+		\item $m\to\infty$, so that $G_m(\cdot,F_0)$ and $G_n(\cdot,F_0)$ are both close to the limit $G$.
+		\item $m/n\to0$, so that the data contain many nearly independent subsamples, and their average has a small variance.
+		\item $\tau_m/\tau_n\to0$, so that centering at $\widehat\theta_n$ instead of $\theta_0$ is negligible:
+			\begin{align}
+				\tau_m(\widehat\theta_n-\theta_0)=\frac{\tau_m}{\tau_n}\cdot\tau_n(\widehat\theta_n-\theta_0)=o_p(1).
+			\end{align}
+	\end{enumerate}
+	So subsampling only needs the limit \eqref{eq-limit} to exist; it needs no continuity in $F$.
+\end{remark}
+
+% \begin{table}[t]
+% 	\centering
+% 	\caption{The bootstrap and subsampling for \gls{iid} data.}
+% 	\label{tab-comparison}
+% 	\begin{tabular}{>{\raggedright\arraybackslash}p{0.24\linewidth}>{\raggedright\arraybackslash}p{0.33\linewidth}>{\raggedright\arraybackslash}p{0.33\linewidth}}
+% 		\toprule
+% 		& Bootstrap & Subsampling \\
+% 		\midrule
+% 		Samples come from & $F_n$ (bootstrap world) & $F_0$ (real world) \\
+% 		Sampling & $n$ with replacement & $m<n$ without replacement \\
+% 		Approximates $G_n(\cdot,F_0)$ by & $G_n(\cdot,F_n)$ & $G_m(\cdot,F_0)$ \\
+% 		Centered at $\widehat\theta_n$ because & it is the bootstrap truth & $\tau_m(\widehat\theta_n-\theta_0)\pto0$ \\
+% 		Requires & continuity of $G_n(t,F)$ in $F$ & a limit, $m\to\infty$, $m/n\to0$, $\tau_m/\tau_n\to0$ \\
+% 		Rate $\tau_n$ & cancels in percentile intervals & must be known \\
+% 		\bottomrule
+% 	\end{tabular}
+% \end{table}
+
+\begin{remark}[Comparison]\label{rmk-accuracy}
+	Subsampling is valid more generally, but it pays for this generality:
+	$L_{n,m}$ approximates $G_n(\cdot,F_0)$ at a slower rate than the normal approximation, let alone the bootstrap,
+	because it describes the estimator at sample size $m$ instead of $n$.
+	So the coverage of its confidence intervals and the size of its tests approach their nominal levels more slowly.
+	When both methods are valid, the bootstrap is more accurate.
+	Subsampling is for the cases where neither alternative is available:
+	the limit is non-normal or depends on unknown features that are hard to estimate,
+	and the bootstrap fails, as in \autoref{sec-maximum}.
+\end{remark}
+
+\section{Subsampling}
+
+\begin{theorem}[Consistency of Subsampling]\label{thm-consistency}
+	Let $X_1,...,X_n$ be \gls{iid}, let \eqref{eq-limit} hold with $G$ continuous,
+	and let $m\to\infty$, $m/n\to0$, and $\tau_m/\tau_n\to0$.
+	Then
+	\begin{align}
+		\sup_t\left|L_{n,m}(t)-G_n(t,F_0)\right|\pto0.
+	\end{align}
+\end{theorem}
+\begin{proof}
+	Omitted. See \textcite{politis-romano-wolf-1999}.
+\end{proof}
+
+\begin{remark}[Computation]
+	$N=\binom nm$ is far too large to enumerate.
+	Instead, draw $B$ subsets at random, each of $m$ observations without replacement, and compute
+	\begin{align}
+		\widehat L_{n,m,B}(t)=\frac1B\sum_{b=1}^B\one\left\{\tau_m(\widehat\theta_{n,m}^{(b)}-\widehat\theta_n)\le t\right\}.
+	\end{align}
+	The same subset may be drawn more than once across the $B$ draws.
+	As for the bootstrap, the simulation error vanishes as $B\to\infty$,
+	so we shall ignore this source of error.
+\end{remark}
+
+\begin{remark}[Choosing $m$]\label{rmk-choosing-m}
+	A common choice is $m=\lfloor n^\kappa\rfloor$ with $0<\kappa<1$,
+	which gives $m\to\infty$ and $m/n\to0$, and $\tau_m/\tau_n=(m/n)^a\to0$ for any polynomial rate $\tau_n=n^a$.
+	A small $m$ makes $G_m(\cdot,F_0)$ a poor approximation to $G_n(\cdot,F_0)$,
+	while a large $m$ leaves few nearly independent subsamples and makes centering at $\widehat\theta_n$ matter;
+	at $m=n$, every subsample is the full sample, and $L_{n,m}$ is a point mass at zero.
+	The asymptotic conditions do not pin down $m$ for a given $n$, so in practice it is useful to check how sensitive the quantiles or $p$-values are to several choices of $m$.
+\end{remark}
+
+\section{Inference with Subsampling}
+
+\begin{corollary}[Subsampling Confidence Interval]\label{cor-subsampling-ci}
+	Let $q_p$ be the $p$ quantile of $L_{n,m}$.
+	By \autoref{thm-consistency}, $P(q_{\alpha/2}\le\tau_n(\widehat\theta_n-\theta_0)\le q_{1-\alpha/2})\to1-\alpha$, and inverting gives the level $1-\alpha$ confidence interval
+	\begin{align}
+		\left[\widehat\theta_n-\frac{q_{1-\alpha/2}}{\tau_n},\ \widehat\theta_n-\frac{q_{\alpha/2}}{\tau_n}\right].
+	\end{align}
+\end{corollary}
+
+\begin{remark}[Divide by $\tau_n$]
+	The quantiles come from subsamples of size $m$, but the scaling by $\tau_m$ puts them on the scale of the common limit $Z$,
+	so dividing by $\tau_n$ converts them back to the full sample.
+	Dividing by $\tau_m$ instead would give an interval $\tau_n/\tau_m$ times too wide.
+\end{remark}
+
+\begin{remark}[Studentized Subsampling]
+	Suppose $\sqrt n(\widehat\theta_n-\theta_0)\dto\normaldistribution(0,\sigma^2)$ and $\widehat\sigma_n\pto\sigma>0$.
+	Subsampling the $t$-statistic $T_n=\sqrt n(\widehat\theta_n-\theta_0)/\widehat\sigma_n$ uses
+	\begin{align}
+		T_{n,m}^{(j)}=\frac{\sqrt m(\widehat\theta_{n,m}^{(j)}-\widehat\theta_n)}{\widehat\sigma_{n,m}^{(j)}},
+	\end{align}
+	where $\widehat\sigma_{n,m}^{(j)}$ is computed from the observations in the $j$-th subsample only,
+	just as the bootstrap recomputes the standard error in each bootstrap sample.
+\end{remark}
+
+\begin{remark}[Hypothesis Tests]
+	To test $H_0:\theta=\theta_0$ against $H_1:\theta\ne\theta_0$, compute $T_n$ at the hypothesized value,
+	and reject $H_0$ if $|T_n|>c_{1-\alpha}$, the $1-\alpha$ quantile of the subsampling distribution of $|T_{n,m}^{(j)}|$.
+	Equivalently, with $B$ random subsets, reject if
+	\begin{align}
+		p_{\mathrm{sub}}=\frac1B\sum_{b=1}^B\one\left\{|T_{n,m}^{(b)}|\ge|T_n|\right\}\le\alpha.
+	\end{align}
+\end{remark}
+
+\section{Time Series}\label{sec-time-series}
+
+Let $\{X_1,...,X_T\}$ be a stationary, weakly dependent time series.
+Subsampling relies on each subsample being a sample from the real data-generating process.
+A random subset of $m\ll T$ observations consists mostly of observations far apart in time,
+which are nearly independent, so it is a sample from a different process, one without the serial dependence.
+Instead, subsampling for time series uses blocks of \emph{consecutive} observations.
+
+\begin{definition}[Subsampling for Time Series]
+	The $T-m+1$ overlapping blocks are $X_j,X_{j+1},...,X_{j+m-1}$ for $j=1,...,T-m+1$.
+	Let $\widehat\theta_{T,m}^{(j)}$ be the estimate from the $j$-th block, and
+	\begin{align}
+		L_{T,m}(t)=\frac1{T-m+1}\sum_{j=1}^{T-m+1}\one\left\{\tau_m(\widehat\theta_{T,m}^{(j)}-\widehat\theta_T)\le t\right\}.
+	\end{align}
+\end{definition}
+
+\begin{remark}[Why $T-m+1$?]
+	For example, with $T=8$ and $m=3$, there are $T-m+1=8-3+1=6$ overlapping blocks: $\{1,2,3\},\{2,3,4\},...,\{6,7,8\}$,
+	but only two complete non-overlapping blocks, $\{1,2,3\}$ and $\{4,5,6\}$.
+\end{remark}
+
+\begin{remark}[Why It Works]
+	By stationarity, every block is a sample of size $m$ from the same process,
+	so each indicator in $L_{T,m}(t)$, centered at $\theta_0$, has mean $G_m(t,F_0)$, as in the \gls{iid} case.
+	Under weak dependence, blocks far apart in time are nearly independent, and since $m/T\to0$, most pairs of blocks are far apart,
+	so the average of the indicators has a vanishing variance.
+	Centering at $\widehat\theta_T$ instead of $\theta_0$ is negligible when $\tau_m/\tau_T\to0$.
+	Hence $L_{T,m}(t)$ converges to the limit $G(t)$ at every $t$ where $G$ is continuous,
+	and uniformly in $t$ when $G$ is continuous.
+\end{remark}
+
+\begin{example}[Sample Mean]\label{ex-sample-mean}
+	Let $X_t$ be stationary with mean $\mu$ and autocovariances $\gamma(h)=\cov(X_t,X_{t-h})$, so that
+	\begin{align}
+		\sqrt T(\overline X_T-\mu)\dto\normaldistribution(0,\Omega),
+		\quad\text{where}\quad
+		\Omega=\sum_{h=-\infty}^\infty\gamma(h)
+	\end{align}
+	is the \gls{lrv}.
+	The normal approximation needs an estimate of $\Omega$, such as a \gls{hac} estimator.
+	Subsampling uses the block means $\overline X_{j,m}=m^{-1}\sum_{s=j}^{j+m-1}X_s$,
+	and the empirical \gls{cdf} of $\sqrt m(\overline X_{j,m}-\overline X_T)$ over the $T-m+1$ blocks.
+	Each block mean contains the dependence within its block:
+	$\var(\sqrt m\,\overline X_{j,m})=\sum_{|h|<m}(1-|h|/m)\gamma(h)\to\Omega$ as $m\to\infty$.
+	So subsampling captures the \gls{lrv} automatically, without estimating it.
+\end{example}
+
+\begin{remark}[Is There a Formal Rule for $m$?]
+	Choosing $m$ is like choosing the bandwidth of a \gls{hac} estimator.
+	In \autoref{ex-sample-mean}, the subsampling estimate of $\Omega$ is
+	\begin{align*}
+		\widehat\Omega_m
+		&=\frac1{T-m+1}\sum_{j=1}^{T-m+1}m(\overline X_{j,m}-\overline X_T)^2\\
+		&=\frac1{m(T-m+1)}\sum_{s=1}^T\sum_{u=1}^Tc_{su}(X_s-\overline X_T)(X_u-\overline X_T),
+	\end{align*}
+	where $c_{su}$ is the number of blocks that contain both $X_s$ and $X_u$.
+	Away from the ends of the series, $c_{su}=m-|s-u|$ if $|s-u|<m$ and $c_{su}=0$ otherwise.
+	So, apart from these end effects and the factor $T/(T-m+1)$,
+	\begin{align*}
+		\widehat\Omega_m\approx\sum_{|h|<m}\left(1-\frac{|h|}m\right)\widehat\gamma(h),
+		\quad\text{where}\quad
+		\widehat\gamma(h)=\frac1T\sum_{t=1}^{T-|h|}(X_t-\overline X_T)(X_{t+|h|}-\overline X_T),
+	\end{align*}
+	which is the \gls{hac} estimator with Bartlett weights and bandwidth $m$.
+	So $m$ faces the same tradeoff as the bandwidth, and in practice it is chosen as in \autoref{rmk-choosing-m}.
+\end{remark}
+
+\begin{definition}[Block Bootstrap]
+	Suppose $T=km$, and divide the series into $k$ non-overlapping blocks $\mathcal B_j=(X_{(j-1)m+1},...,X_{jm})$, $j=1,...,k$.
+	Draw $k$ blocks independently with replacement from $\mathcal B_1,...,\mathcal B_k$,
+	concatenate them into a bootstrap series of length $T$, and compute $\widehat\theta_T^*$ and $\tau_T(\widehat\theta_T^*-\widehat\theta_T)$.
+	Repeat $B$ times.
+\end{definition}
+
+\begin{remark}[Comparison]
+	Subsampling computes the estimator on one genuine stretch of the series of length $m$,
+	and rescales by $\tau_m$ to reach the common limit.
+	The block bootstrap computes it on an artificial series of the full length $T$,
+	whose only defect is the independence at the block boundaries.
+	Both need $m\to\infty$, so that blocks contain the relevant dependence, and $m/T\to0$, so that there are many blocks.
+\end{remark}
+
+\begin{figure}[t]
+	\centering
+	\includegraphics[width=\linewidth]{code/time-series.pdf}
+	\caption{Sample mean of an AR(1) with $\phi=0.5$, $\normaldistribution(0,1)$ innovations, and $T=1{,}000$:
+		sampling distribution of $\sqrt T(\overline X_T-\mu)$ (histogram, $20{,}000$ Monte Carlo samples),
+		the ordinary and block bootstrap distributions of $\sqrt T(\overline X_T^*-\overline X_T)$
+		and the subsampling distribution of $\sqrt m(\overline X_{j,m}-\overline X_T)$, all from one sample
+		(red, $m=50$, $B=10{,}000$ for the bootstraps),
+		and the asymptotic $\normaldistribution(0,\Omega)$ (blue dashed).}
+	\label{fig-time-series}
+\end{figure}
+
+\begin{example}[AR(1) Simulation]\label{ex-ar1}
+	\autoref{fig-time-series} uses an AR(1), $X_t=\phi X_{t-1}+e_t$ with $\phi=0.5$,
+	for which $\gamma(h)=\phi^{|h|}/(1-\phi^2)$ and $\Omega=1/(1-\phi)^2=4$,
+	so the true standard deviation of $\sqrt T(\overline X_T-\mu)$ is about $2$.
+	\begin{enumerate}
+		\item The ordinary bootstrap resamples single observations, so its bootstrap world is \gls{iid}.
+			Its standard deviation is $1.18$, the sample standard deviation of a single observation,
+			since it keeps only $\gamma(0)$ and drops all autocovariances.
+		\item The block bootstrap and subsampling, both with $m=50$, have standard deviations $1.93$ and $1.92$, against the true $2.00$.
+			They are slightly too narrow, since blocks of length $50$ downweight or drop the autocovariances at long lags.
+	\end{enumerate}
+\end{example}
+
+\begin{remark}[Why Subsampling?]\label{rmk-why-subsampling}
+	In \autoref{fig-time-series}, the block bootstrap and subsampling do equally well, so why use subsampling at all?
+	The sample mean is a smooth estimator with a normal limit, exactly the setting in which the block bootstrap is valid,
+	and when both are valid, the block bootstrap is usually more accurate:
+	it computes the estimator at the full sample size $T$, while subsampling describes it at sample size $m$ (\autoref{rmk-accuracy}).
+	The case for subsampling is its generality:
+	it only requires the limit to exist with a known rate, and no continuity in the data-generating process.
+\end{remark}
+
+\vfill
+\section*{Acronyms}
+\printglossaries
+
+\printbibliography[heading=bibintoc,title={References}]
+
+\appendix
+
+\section{Canonical Example: A Support Boundary}\label{sec-maximum}
+
+\begin{example}[Uniform Maximum]\label{ex-maximum}
+	Let $X_1,...,X_n\iidto U(0,\theta_0)$, with maximum likelihood estimator $\widehat\theta_n=X_{(n)}=\max_iX_i$.
+	For $0\le t\le n$,
+	\begin{align}
+		P\left(n\frac{\theta_0-X_{(n)}}{\theta_0}>t\right)
+		=P\left(X_{(n)}<\theta_0(1-t/n)\right)
+		=\left(1-\frac tn\right)^n
+		\to e^{-t},
+	\end{align}
+	so $A_n=n(\theta_0-\widehat\theta_n)/\theta_0\dto\mathrm{Exp}(1)$.
+\end{example}
+
+\begin{remark}[The Bootstrap Fails]\label{rmk-bootstrap-fails}
+	The bootstrap analogue of $A_n$ is $A_n^*=n(\widehat\theta_n-\widehat\theta_n^*)/\widehat\theta_n$, with $\widehat\theta_n^*=\max_iX_i^*$.
+	The bootstrap maximum cannot exceed $\widehat\theta_n$, and it equals $\widehat\theta_n$ whenever the largest observation is drawn at least once, so
+	\begin{align}
+		P^*(A_n^*=0)=1-\left(1-\frac1n\right)^n\to1-e^{-1}\approx0.632.
+	\end{align}
+	But $A_n$ is continuously distributed, so $P(A_n=0)=0$, and the bootstrap is inconsistent.
+	The continuity of $G_n(t,F)$ in $F$ fails here.
+	$A_n$ magnifies the region within $O(1/n)$ of the boundary,
+	where $F_0$ has no atom but $F_n$ puts mass $1/n$ exactly at its maximum,
+	and the Glivenko-Cantelli bound, of order $n^{-1/2}$, says nothing at the scale $1/n$.
+\end{remark}
+
+\begin{remark}[Why Subsampling Works]
+	The subsampling statistic is $A_{n,m}^{(j)}=m(\widehat\theta_n-\widehat\theta_{n,m}^{(j)})/\widehat\theta_n$.
+	A subsample maximum equals $\widehat\theta_n$ only if the subsample contains the largest observation,
+	which happens for a fraction $\binom{n-1}{m-1}/\binom nm=m/n\to0$ of the subsets,
+	so the mass at zero vanishes.
+	More importantly, the conditions of \autoref{thm-consistency} hold:
+	the limit is continuous, and $\tau_m/\tau_n=m/n\to0$.
+\end{remark}
+
+\begin{remark}[Parametric Bootstrap]
+	If we know that the data are uniform, we can draw the bootstrap samples from $U(0,\widehat\theta_n)$ instead of $F_n$.
+	Then $P^*(A_n^*>t)=P^*\left(\widehat\theta_n^*<\widehat\theta_n(1-t/n)\right)=(1-t/n)^n$ for $0\le t\le n$,
+	which is exactly the distribution of $A_n$.
+	The parametric bootstrap works because $U(0,\widehat\theta_n)$, like $F_0$, has no atom at its boundary;
+	the failure concerns the nonparametric bootstrap.
+\end{remark}
+
+\end{document}
