@@ -1,0 +1,691 @@
+%!TEX program = xelatex
+\documentclass[a4paper,12pt]{article}
+\usepackage{fontspec}\defaultfontfeatures{Ligatures=TeX}
+\usepackage[a4paper,vmargin={3cm,3.5cm},hmargin={3cm,3cm}]{geometry}
+%-----------------------------------------------------------------------------%
+\usepackage{settings}
+%-----------------------------------------------------------------------------%
+%%% Title %%%
+\title{G6411 Recitation Notes: Panel Data}
+\author{Jesse Chieh Chen\\\href{mailto:cc5229@columbia.edu}{cc5229@columbia.edu}}
+\date{\today}
+%-----------------------------------------------------------------------------%
+
+\begin{document}
+
+\maketitle
+
+\begin{remark}[Motivation]
+	A cross section observes each unit once, so anything unobserved about a unit is part of the error,
+	and if it is correlated with the regressors, \gls{ols} is inconsistent.
+	A panel observes each unit several times.
+	If the unobserved part is constant over time, comparing a unit with itself over time removes it.
+	This note sets up the panel model, explains what the key assumption of strict exogeneity does and does not allow,
+	and compares the estimators that exploit it: first differences, fixed effects, pooled \gls{ols}, and random effects.
+\end{remark}
+
+\section{Panel Data}\label{sec-panel-data}
+
+\begin{definition}[Panel Data]
+	A \emph{balanced panel} observes each of $N$ units in each of $T$ periods:
+	\begin{align*}
+		(y_{it},x_{it}),
+		\quad i=1,...,N,
+		\quad t=1,...,T,
+	\end{align*}
+	where $y_{it}$ is a scalar and $x_{it}$ is a $k\times1$ vector.
+	The unit $i$ may be a person, household, firm, school, or state, and $t$ usually indexes time.
+	For unit $i$, stack the $T$ observations as $y_i=(y_{i1},...,y_{iT})\T$ and $X_i=(x_{i1},...,x_{iT})\T$, a $T\times k$ matrix.
+\end{definition}
+
+\begin{remark}[Asymptotics of Two Indices]\label{rmk-asymptotics}
+	With two subscripts, there are two sample sizes, and either can go to infinity.
+	\begin{enumerate}
+		\item
+			$N\to\infty$ with $T$ fixed:
+			many units observed over a few periods,
+			such as household surveys that follow thousands of households over a handful of waves.
+			This is typical in \emph{microeconomic} applications.
+		\item
+			$T\to\infty$ with $N$ fixed:
+			a few units observed over many periods,
+			essentially a multivariate time series,
+			which is common in high-frequency settings such as \emph{financial} data.
+		\item
+			Both $N,T\to\infty$: many units observed over many periods.
+			\emph{Macroeconomic} panels of countries or states often have $N$ and $T$ of similar size, and both are taken to infinity.
+	\end{enumerate}
+	This note takes $N\to\infty$ with $T$ fixed,
+	and assumes that the units $(y_i,X_i)$, $i=1,...,N$, are \gls{iid}.
+	The observations of a given unit may be dependent over time in an arbitrary way:
+	the unit of independent sampling is $(y_i,X_i)$, not $(y_{it},x_{it})$,
+	so the \gls{lln} and \gls{clt} are applied across $i$.
+\end{remark}
+
+\section{The Model}\label{sec-model}
+
+\begin{definition}[Unobserved Effects Model]
+	\begin{align}\label{eq-model}
+		y_{it}=x_{it}\T\beta+\alpha_i+u_{it},
+		\quad i=1,...,N,
+		\quad t=1,...,T,
+	\end{align}
+	where $\alpha_i$ is an unobserved, time-invariant \emph{individual effect},
+	and $u_{it}$ is the \emph{idiosyncratic error}.
+	The \emph{composite error} is defined as $v_{it}\coloneqq\alpha_i+u_{it}$.
+	Stacked over time, we write
+	\begin{align*}
+		y_i=X_i\beta+\alpha_i\one_T+u_i,
+	\end{align*}
+	where $\one_T$ is the $T\times1$ vector of ones.
+\end{definition}
+
+\begin{remark}[Time Effects Are Easy, Individual Effects Are Not]\label{rmk-time-effects}
+	The model could also include a \emph{time effect} $\delta_t$, a shift common to all units in period $t$:
+	\begin{align*}
+		y_{it}=x_{it}\T\beta+\alpha_i+\delta_t+u_{it}.
+	\end{align*}
+	With $T$ fixed, there are only $T$ time effects, a fixed number of parameters.
+	We can add $T-1$ time dummies to $x_{it}$, and each $\delta_t$ is estimated from the $N$ observations in period $t$, consistently as $N\to\infty$.
+	So time effects need no special treatment, and from now on we assume that any time dummies are included in $x_{it}$.
+
+	Individual effects are different.
+	There are $N$ of them, so their number grows with the sample,
+	and each $\alpha_i$ appears in only $T$ observations, so it \emph{cannot} be estimated consistently with $T$ fixed.
+	Leaving $\alpha_i$ in the error is no better if $\alpha_i$ is correlated with $x_{it}$.
+	How to deal with $\alpha_i$ is one of the central topics of panel data econometrics.
+\end{remark}
+
+\section{Strict Exogeneity}\label{sec-strict-exogeneity}
+
+\begin{assumption}[Strict Exogeneity]\label{ass-strict-exogeneity}
+	\begin{align}\label{eq-strict-exogeneity}
+		\E[u_{it}\given X_i,\alpha_i]=0,
+		\quad t=1,...,T.
+	\end{align}
+\end{assumption}
+
+\begin{remark}[Properties of Strict Exogeneity]
+	\autoref{ass-strict-exogeneity} conditions on the regressors of \emph{all} periods, past, present, and future.
+	It is the conditional mean restriction we've seen in \gls{ols}, but now we also condition on the unknown individual effect.
+	It has three consequences.
+	\begin{enumerate}
+		\item Once $\alpha_i$ and $x_{it}$ are controlled for, the regressors of other periods carry no information about $y_{it}$:
+			\begin{align*}
+				\E(y_{it}\given X_i,\alpha_i)=\E(y_{it}\given x_{it},\alpha_i)=x_{it}\T\beta+\alpha_i.
+			\end{align*}
+		\item By the \gls{lie}, it gives the moment conditions
+			\begin{align}\label{eq-moments}
+				\E(x_{is}u_{it})=0,
+				\quad\forall s,t=1,...,T.
+			\end{align}
+			So for any weights $c_1,...,c_T$ and $d_1,...,d_T$,
+			\begin{align*}
+				\E\left[\left(\sum_{s=1}^Tc_sx_{is}\right)\left(\sum_{t=1}^Td_tu_{it}\right)\right]=0:
+			\end{align*}
+			any combination of the regressors over time is orthogonal to any combination of the errors over time.
+			This is what allows transformations that mix several periods, such as differencing and demeaning, to keep the errors orthogonal to the regressors.
+		\item
+			It says \emph{nothing} about the relation between $\alpha_i$ and $X_i$.
+			Since $\alpha_i$ is conditioned on, $x_{it}$ may be arbitrarily correlated with $\alpha_i$.
+			For the composite error,
+			\begin{align*}
+				\E(v_{it}\given X_i)=\E(\alpha_i\given X_i)+\E(u_{it}\given X_i)=\E(\alpha_i\given X_i),
+			\end{align*}
+			which need not be zero.
+			So under strict exogeneity, the \emph{only} source of endogeneity is the individual effect,
+			which is constant over time, so the time dimension of the panel can be used to remove it.
+	\end{enumerate}
+\end{remark}
+
+\begin{remark}[Violations of Strict Exogeneity]\label{rmk-violations}
+	There are two common ways that strict exogeneity fails.
+	\begin{enumerate}
+		\item\textsc{Dynamics.}
+			If $x_{it}$ contains the lagged outcome $y_{i,t-1}$, strict exogeneity always fails:
+			$x_{i,t+1}$ contains $y_{it}$, which contains $u_{it}$, so $\E(x_{i,t+1}u_{it})=\E(y_{it}u_{it})\ne0$.
+			We have seen this in time series models.
+		\item\textsc{Feedback.}
+			Even if there are no explicit dynamics,
+			if a shock to $y_{it}$ affects future regressors so that $\E(x_{i,t+1}u_{it})\ne0$, strict exogeneity also fails.
+			For example, a firm may adjust next year's capital after a good year,
+			or a city may hire more police after a year of high crime.
+	\end{enumerate}
+\end{remark}
+
+\section{Fixed Effects and Random Effects}
+
+Separate the mean of the individual effect from its deviation,
+so we rewrite \eqref{eq-model} as
+\begin{align*}
+	y_{it}
+	= \alpha_i+x_{it}\T\beta+u_{it}
+	= (\mu+a_i)+x_{it}\T\beta+u_{it}
+	\quad\text{where}\quad
+	\alpha_i=\mu+a_i
+\end{align*}
+with $\E\alpha_i=\mu$ and $\E a_i=0$.
+
+\begin{definition}[Fixed Effects and Random Effects]\leavevmode
+	\begin{enumerate}
+		\item The \emph{\gls{re}} model assumes that $a_i$ is uncorrelated with the regressors of every period,
+			$\cov(x_{it},a_i)=0$ for $t=1,...,T$, or the stronger $\E(a_i\given X_i)=0$.
+		\item The \emph{\gls{fe}} model places no restriction on the relation between $a_i$ and $X_i$.
+	\end{enumerate}
+\end{definition}
+
+\begin{remark}\label{rmk-parameter-or-data}
+	The names come from two views of the individual effects.
+	\begin{enumerate}
+		\item The \gls{fe} view treats $\alpha_1,...,\alpha_N$ as unknown parameters, one for each unit.
+			The analysis conditions on them, so they may be related to $X_i$ in any way,
+			and an estimator must work whatever their values are.
+		\item The \gls{re} view treats $\alpha_i$ as part of the random draw of unit $i$, like the data.
+			It is part of the error and is integrated out,
+			\begin{align*}
+				\E(y_{it}\given X_i)=\mu+x_{it}\T\beta+\E(a_i\given X_i)+\E(u_{it}\given X_i)=\mu+x_{it}\T\beta,
+			\end{align*}
+			and its distribution is modeled: its mean $\mu$, its variance $\sigma_a^2$, and its lack of correlation with $X_i$.
+	\end{enumerate}
+	With \gls{iid} sampling of units, $\alpha_i$ is random in both views,
+	so for estimating $\beta$, the real difference is whether $\alpha_i$ may be correlated with the regressors.
+	We will see in \autoref{sec-mundlak} that the two views can be reconciled by modeling the correlation between $\alpha_i$ and $X_i$.
+\end{remark}
+
+\begin{remark}[Incidental Parameters Problem]\label{rmk-incidental}
+	The two views do lead to different likelihoods.
+	Under the \gls{re} view, integrating $\alpha_i$ out gives a likelihood in a fixed number of parameters,
+	such as $(\mu,\beta,\sigma_a^2,\sigma_u^2)$ under normality, and the usual \gls{mle} theory applies.
+	Under the \gls{fe} view, the likelihood has $N+k+1$ parameters, a number that grows with the sample.
+	This leads to inconsistency of the \gls{mle} even for the parameters whose number is fixed.
+	This is known as the \emph{incidental parameters problem}, first pointed out by \textcite{neyman-scott-1948}.
+	We return to their example in \autoref{rmk-dof}:
+	in the linear model with normal errors, the \gls{mle} of $\sigma_u^2$ converges to $\sigma_u^2(T-1)/T$, not $\sigma_u^2$.
+\end{remark}
+
+\begin{remark}[Why Use \glsentryshort{re}?]\label{rmk-why-re}
+	If \gls{fe} is robust to correlation between $\alpha_i$ and $X_i$ and \gls{re} is not, why model $\alpha_i$ at all?
+	\begin{enumerate}
+		\item\textsc{Efficiency.}
+			More assumptions buy more efficiency:
+			if the \gls{re} assumption holds, \gls{re} also uses the variation between units, which \gls{fe} discards.
+		\item\textsc{Time-Invariant Regressors.}
+			\gls{fe} cannot identify their coefficients, since demeaning removes them along with $\alpha_i$.
+			\gls{re} can: if a time-invariant $z_i$ is uncorrelated with $a_i$, it is just another regressor in
+			$y_{it}=\mu+x_{it}\T\beta+z_i\T\delta+a_i+u_{it}$,
+			and since \gls{re} only partially demeans (\autoref{prop-quasi-demeaning}), $\delta$ is identified by the variation between units.
+		\item\textsc{Finitely Many Parameters.}
+			Once a model for $\alpha_i$ is posed, the $N$ individual effects are replaced by the few parameters of their distribution,
+			and we are back to a model with a fixed number of parameters.
+			The linear model under strict exogeneity is special:
+			differencing or demeaning removes $\alpha_i$ exactly, so the incidental parameters never have to be estimated.
+			In models with dynamics or feedback, this simple trick no longer gives a consistent estimator,
+			and in nonlinear models, such as probit, there may be no transformation that removes $\alpha_i$ at all.
+			Modeling the distribution of $\alpha_i$ may then be the only way to obtain a consistent estimator.
+	\end{enumerate}
+	In \autoref{sec-mundlak},
+	we show that there is a middle ground between \gls{fe} and \gls{re}:
+	we can model the relation between $\alpha_i$ and $X_i$ explicitly.
+\end{remark}
+
+\section{Fixed-Effect Methods}
+
+\begin{definition}[First-Difference Estimator]
+	Subtracting \eqref{eq-model} at $t-1$ from \eqref{eq-model} at $t$ gives
+	\begin{align}\label{eq-fd}
+		\Delta y_{it}=\Delta x_{it}\T\beta+\Delta u_{it},
+		\quad t=2,...,T,
+	\end{align}
+	where $\Delta z_{it}=z_{it}-z_{i,t-1}$.
+	The individual effect disappears.
+	The \gls{fd} estimator is \gls{ols} of $\Delta y_{it}$ on $\Delta x_{it}$:
+	\begin{align*}
+		\widehat\beta_{\mathrm{FD}}=\left(\sum_{i=1}^N\sum_{t=2}^T\Delta x_{it}\Delta x_{it}\T\right)\inv\sum_{i=1}^N\sum_{t=2}^T\Delta x_{it}\Delta y_{it}.
+	\end{align*}
+\end{definition}
+
+\begin{remark}[Identification]
+	\gls{ols} on \eqref{eq-fd} needs two conditions.
+	\begin{enumerate}
+		\item\textsc{Orthogonality.} $\E(\Delta x_{it}\Delta u_{it})=0$.
+			The product $(x_{it}-x_{i,t-1})(u_{it}-u_{i,t-1})$ contains $x_{i,t-1}u_{it}$ and $x_{it}u_{i,t-1}$,
+			so this needs the moments \eqref{eq-moments} with $s\ne t$, not just contemporaneous exogeneity.
+		\item\textsc{Relevance.} The matrix $\sum_{t=2}^T\E(\Delta x_{it}\Delta x_{it}\T)$ is nonsingular.
+			Any regressor that is constant over time, such as gender or years of schooling for adult workers, has $\Delta x_{it}=0$ and drops out,
+			so its coefficient is not identified.
+	\end{enumerate}
+\end{remark}
+
+\begin{definition}[Fixed-Effects Estimator]
+	Averaging \eqref{eq-model} over time for each $i$ gives $\overline y_i=\overline x_i\T\beta+\alpha_i+\overline u_i$,
+	where $\overline y_i=T\inv\sum_{t=1}^Ty_{it}$, and $\overline x_i$ and $\overline u_i$ are defined analogously.
+	Subtracting it from \eqref{eq-model} gives the \emph{within transformation}
+	\begin{align}\label{eq-within}
+		\dot y_{it}=\dot x_{it}\T\beta+\dot u_{it},
+		\quad\text{where}\quad
+		\dot z_{it}=z_{it}-\overline z_i.
+	\end{align}
+	The individual effect again disappears.
+	The \gls{fe} or \emph{within} estimator is \gls{ols} of $\dot y_{it}$ on $\dot x_{it}$:
+	\begin{align*}
+		\widehat\beta_{\mathrm{FE}}=\left(\sum_{i=1}^N\sum_{t=1}^T\dot x_{it}\dot x_{it}\T\right)\inv\sum_{i=1}^N\sum_{t=1}^T\dot x_{it}\dot y_{it}.
+	\end{align*}
+\end{definition}
+
+\begin{remark}[Identification]
+	\gls{ols} on \eqref{eq-within} needs two conditions.
+	\begin{enumerate}
+		\item\textsc{Orthogonality.}
+			Since $\dot x_{it}$ and $\dot u_{it}$ both involve all $T$ periods through the averages,
+			$\E(\dot x_{it}\dot u_{it})=0$ again needs the full set of moments \eqref{eq-moments}.
+		\item\textsc{Relevance.}
+			The rank condition is that $\sum_{t=1}^T\E(\dot x_{it}\dot x_{it}\T)$ is nonsingular,
+			and as for \gls{fd}, a regressor that is constant over time has $\dot x_{it}=0$ and drops out.
+	\end{enumerate}
+\end{remark}
+
+\begin{definition}[Pooled OLS]
+	Pooled \gls{ols} ignores the panel structure, and regresses $y_{it}$ on $x_{it}$ and an intercept using all $NT$ observations.
+	Let $\ddot z_{it}=z_{it}-\bbar z$, where $\bbar z=(NT)\inv\sum_{i=1}^N\sum_{t=1}^Tz_{it}$ is the grand mean, and $S_{xx}=\sum_{i,t}\ddot x_{it}\ddot x_{it}\T$.
+	Then
+	\begin{align}\label{eq-pooled}
+		\widehat\beta_{\mathrm P}
+		=S_{xx}\inv\sum_{i,t}\ddot x_{it}\ddot y_{it}
+		=\beta+S_{xx}\inv\sum_{i,t}\ddot x_{it}(a_i+u_{it}),
+	\end{align}
+	where the second equality uses $\sum_{i,t}\ddot x_{it}=0$, which removes $\mu$.
+\end{definition}
+
+\begin{remark}[Consistency of Pooled OLS]
+	Let $\mu_x=T\inv\sum_{t=1}^T\E(x_{it})$, and suppose $S_{xx}/N$ converges to a nonsingular limit as $N\to\infty$.
+	By \eqref{eq-pooled}, $\widehat\beta_{\mathrm P}$ is consistent if and only if
+	\begin{align*}
+		\sum_{t=1}^T\E\left[(x_{it}-\mu_x)(a_i+u_{it})\right]=0.
+	\end{align*}
+	Under strict exogeneity, $\E[(x_{it}-\mu_x)u_{it}]=0$, so this becomes $\sum_{t=1}^T\cov(x_{it},a_i)=0$.
+	So pooled \gls{ols} is consistent under the \gls{re} assumption and generally inconsistent under \gls{fe}.
+	It uses both the variation within units and the variation between units,
+	and in the latter, $\alpha_i$ is an omitted variable.
+\end{remark}
+
+\subsection{Algebraic Properties}
+
+\begin{proposition}[FD and FE Coincide When $T=2$]\label{prop-t2}
+	If $T=2$, then $\widehat\beta_{\mathrm{FD}}=\widehat\beta_{\mathrm{FE}}$.
+\end{proposition}
+\begin{proof}
+	With $T=2$, $\overline x_i=(x_{i1}+x_{i2})/2$, so
+	\begin{align*}
+		\dot x_{i1}=\frac{x_{i1}-x_{i2}}2=-\frac{\Delta x_{i2}}2,
+		\quad
+		\dot x_{i2}=\frac{x_{i2}-x_{i1}}2=\frac{\Delta x_{i2}}2,
+	\end{align*}
+	and similarly for $y$.
+	Hence
+	\begin{align*}
+		\sum_{t=1}^2\dot x_{it}\dot x_{it}\T=\frac{\Delta x_{i2}\Delta x_{i2}\T}4+\frac{\Delta x_{i2}\Delta x_{i2}\T}4=\frac12\Delta x_{i2}\Delta x_{i2}\T,
+		\quad
+		\sum_{t=1}^2\dot x_{it}\dot y_{it}=\frac12\Delta x_{i2}\Delta y_{i2}.
+	\end{align*}
+	The factors $1/2$ cancel in $\widehat\beta_{\mathrm{FE}}$, which leaves $\widehat\beta_{\mathrm{FD}}$.
+\end{proof}
+
+\begin{remark}[Time-Invariant Regressors]
+	Both \gls{fd} and \gls{fe} remove everything that is constant over time:
+	the individual effect, but also any observed time-invariant regressor.
+	This is the price of robustness to correlation with $\alpha_i$:
+	the coefficients of time-invariant regressors are not identified, since their effect cannot be separated from $\alpha_i$.
+	To estimate the effect of a time-invariant regressor that may be correlated with $\alpha_i$, we need instruments for it.
+	Panel studies distinguish \emph{external instruments}, variables from outside the model, as in a cross section,
+	from \emph{internal instruments}, functions of the model's own variables.
+	For example, if some time-varying regressors are known to be uncorrelated with $\alpha_i$,
+	their time averages can instrument the time-invariant regressors, which is the idea of the Hausman--Taylor estimator;
+	lagged outcomes used as instruments in dynamic panels are another example.
+\end{remark}
+
+\begin{remark}[Estimating the Individual Effects]\label{rmk-estimating-alpha}
+	Given $\widehat\beta$ from \gls{fe} or \gls{fd}, the time-averaged equation suggests $\widehat\alpha_i=\overline y_i-\overline x_i\T\widehat\beta$, with
+	\begin{align*}
+		\widehat\alpha_i-\alpha_i=\overline u_i-\overline x_i\T(\widehat\beta-\beta).
+	\end{align*}
+	As $N\to\infty$, the second term vanishes, but $\overline u_i$ averages only $T$ errors and does not.
+	So $\widehat\alpha_i$ is unbiased but inconsistent with $T$ fixed, as anticipated in \autoref{rmk-time-effects}.
+	Yet $\widehat\beta$ is consistent, even though every $\widehat\alpha_i$ is not.
+	This is special to the linear model under strict exogeneity:
+	the \gls{fe} moment condition for $\beta$ does not depend on the individual effects at all,
+	since $\sum_{t=1}^T\dot x_{it}=0$ implies, for any values $c_i$,
+	\begin{align*}
+		\sum_{t=1}^T\dot x_{it}(y_{it}-x_{it}\T\beta-c_i)=\sum_{t=1}^T\dot x_{it}(y_{it}-x_{it}\T\beta).
+	\end{align*}
+	So errors in $\widehat\alpha_i$ do not feed into $\widehat\beta$.
+	In nonlinear models, such as probit with individual effects, and in dynamic models, this orthogonality fails:
+	the estimation error in $\widehat\alpha_i$ contaminates $\widehat\beta$, which is then inconsistent with $T$ fixed.
+	The idea of making the parameter of interest insensitive to errors will be introduced next semester in the context of \emph{Neyman orthogonalization} and \emph{double machine learning}.
+\end{remark}
+
+\begin{definition}[Within Projection]
+	Let
+	\begin{align*}
+		Q_T=I_T-\frac1T\one_T\one_T\T,
+		\quad
+		P_T=\frac1T\one_T\one_T\T.
+	\end{align*}
+	$P_T$ projects onto $\one_T$ and replaces every entry of a vector by its average,
+	and $Q_T=I_T-P_T$ projects onto the orthogonal complement and demeans:
+	$Q_Ty_i=\dot y_i$, $Q_TX_i=\dot X_i$, and $Q_T\one_T=0$.
+	Both are symmetric and idempotent, so
+	\begin{align*}
+		\widehat\beta_{\mathrm{FE}}=\left(\sum_{i=1}^NX_i\T Q_TX_i\right)\inv\sum_{i=1}^NX_i\T Q_Ty_i.
+	\end{align*}
+\end{definition}
+
+\begin{proposition}[Least Squares Dummy Variables]\label{prop-lsdv}
+	Stack all $NT$ observations as $y=X\beta+D\alpha+u$, where $D=I_N\otimes\one_T$, whose $i$-th column is the dummy for unit $i$.
+	Then the \gls{lsdv} estimate of $\beta$, from \gls{ols} of $y$ on $X$ and $D$, equals $\widehat\beta_{\mathrm{FE}}$.
+\end{proposition}
+\begin{proof}
+	By the \gls{fwl} theorem, $\widehat\beta_{\mathrm{LSDV}}=(X\T M_DX)\inv X\T M_Dy$, where $M_D=I_{NT}-D(D\T D)\inv D\T$.
+	Since $D\T D=TI_N$,
+	\begin{align*}
+		M_D=I_N\otimes I_T-\frac1T(I_N\otimes\one_T)(I_N\otimes\one_T\T)=I_N\otimes\left(I_T-\frac1T\one_T\one_T\T\right)=I_N\otimes Q_T,
+	\end{align*}
+	which applies $Q_T$ to each unit, so we have $X\T M_DX=\sum_iX_i\T Q_TX_i$ and $X\T M_Dy=\sum_iX_i\T Q_Ty_i$.
+\end{proof}
+
+\begin{definition}[Differencing Matrix]\label{def-differencing}
+	Let $D_T$ be the $(T-1)\times T$ matrix
+	\begin{align*}
+		D_T=
+		\begin{pmatrix}
+			-1 & 1 & 0 & \cdots & 0 & 0\\
+			0 & -1 & 1 & \cdots & 0 & 0\\
+			\vdots & & & \ddots & & \vdots\\
+			0 & 0 & 0 & \cdots & -1 & 1
+		\end{pmatrix},
+	\end{align*}
+	so that $D_Ty_i=(\Delta y_{i2},...,\Delta y_{iT})\T$, $D_TX_i=(\Delta x_{i2},...,\Delta x_{iT})\T$, and $D_T\one_T=0$.
+	Then
+	\begin{align*}
+		\widehat\beta_{\mathrm{FD}}=\left(\sum_{i=1}^NX_i\T D_T\T D_TX_i\right)\inv\sum_{i=1}^NX_i\T D_T\T D_Ty_i.
+	\end{align*}
+\end{definition}
+
+\begin{proposition}[FE as GLS on the Differenced Equation]\label{prop-fd-gls}
+	If $\var(u_i\given X_i)=\sigma_u^2I_T$, then \gls{gls} on the differenced equation $D_Ty_i=D_TX_i\beta+D_Tu_i$ equals $\widehat\beta_{\mathrm{FE}}$.
+\end{proposition}
+\begin{proof}
+	Since $\var(D_Tu_i\given X_i)=\sigma_u^2D_TD_T\T$, \gls{gls} on the differenced equation is
+	\begin{align*}
+		\left(\sum_{i=1}^NX_i\T D_T\T(D_TD_T\T)\inv D_TX_i\right)\inv\sum_{i=1}^NX_i\T D_T\T(D_TD_T\T)\inv D_Ty_i.
+	\end{align*}
+	The matrix $D_T\T(D_TD_T\T)\inv D_T$ is the orthogonal projection onto the row space of $D_T$.
+	The $T-1$ rows of $D_T$ are linearly independent and orthogonal to $\one_T$, so they span the orthogonal complement of $\one_T$,
+	which is where $Q_T$ projects.
+	Hence $D_T\T(D_TD_T\T)\inv D_T=Q_T$, and the display is $\widehat\beta_{\mathrm{FE}}$.
+\end{proof}
+
+\begin{remark}[\glsentryshort{fd} Is Not \glsentryshort{gls}]
+	With serially uncorrelated, homoskedastic $u_{it}$, \gls{fe} is the efficient way to use the differenced equation,
+	and \gls{fd}, which is \gls{ols} on it, is not.
+	With $T=2$, $D_T$ has one row and the weighting is irrelevant, which is \autoref{prop-t2} again.
+\end{remark}
+
+\subsection{Asymptotics}
+
+\begin{theorem}[Asymptotic Normality of FE]\label{thm-fe}
+	Let $(y_i,X_i)$ be \gls{iid} across $i$, let \autoref{ass-strict-exogeneity} hold,
+	let $A=\sum_{t=1}^T\E(\dot x_{it}\dot x_{it}\T)$ be nonsingular, and let the moments below be finite.
+	Then, as $N\to\infty$ with $T$ fixed,
+	\begin{align*}
+		\sqrt N(\widehat\beta_{\mathrm{FE}}-\beta)&\dto\normaldistribution\left(0,A\inv BA\inv\right),\\
+		B&=\E\left[\left(\sum_{t=1}^T\dot x_{it}u_{it}\right)\left(\sum_{t=1}^T\dot x_{it}u_{it}\right)\T\right].
+	\end{align*}
+\end{theorem}
+\begin{proof}
+	Since $\sum_{t=1}^T\dot x_{it}=0$, we have $\sum_{t=1}^T\dot x_{it}\dot u_{it}=\sum_{t=1}^T\dot x_{it}u_{it}$, so
+	\begin{align*}
+		\sqrt N(\widehat\beta_{\mathrm{FE}}-\beta)
+		=\left(\frac1N\sum_{i=1}^N\sum_{t=1}^T\dot x_{it}\dot x_{it}\T\right)\inv\frac1{\sqrt N}\sum_{i=1}^N\sum_{t=1}^T\dot x_{it}u_{it}.
+	\end{align*}
+	The summands are \gls{iid} across $i$.
+	By the \gls{lln}, the first factor converges to $A\inv$.
+	By \eqref{eq-moments}, $\E(\sum_t\dot x_{it}u_{it})=0$, so by the \gls{clt}, the second factor converges to $\normaldistribution(0,B)$.
+\end{proof}
+
+\begin{remark}[Asymptotics of FD and Pooled OLS]\label{rmk-fd-pooled}
+	The same argument applies to \gls{fd}, with $\Delta$ in place of the within transformation.
+	If $A_\Delta=\sum_{t=2}^T\E(\Delta x_{it}\Delta x_{it}\T)$ is nonsingular, then
+	\begin{align*}
+		\sqrt N(\widehat\beta_{\mathrm{FD}}-\beta)&\dto\normaldistribution\left(0,A_\Delta\inv B_\Delta A_\Delta\inv\right),\\
+		B_\Delta&=\E\left[\left(\sum_{t=2}^T\Delta x_{it}\Delta u_{it}\right)\left(\sum_{t=2}^T\Delta x_{it}\Delta u_{it}\right)\T\right].
+	\end{align*}
+	Pooled \gls{ols} under the \gls{re} assumption is the same with $x_{it}-\mu_x$ in place of $\Delta x_{it}$, the error $v_{it}=a_i+u_{it}$ in place of $\Delta u_{it}$, and sums over $t=1,...,T$.
+	In all three cases, the scores of a unit are summed over time before the outer product is taken,
+	since the terms of the same unit are dependent:
+	$\Delta u_{it}$ and $\Delta u_{i,t-1}$ share $u_{i,t-1}$, and $v_{it}$ and $v_{is}$ share $a_i$, even if $u_{it}$ is \gls{iid}.
+\end{remark}
+
+\begin{remark}[Clustered Standard Errors]\label{rmk-clustered}
+	$B$ is estimated by
+	\begin{align*}
+		\widehat B=\frac1N\sum_{i=1}^N\left(\sum_{t=1}^T\dot x_{it}\widehat u_{it}\right)\left(\sum_{t=1}^T\dot x_{it}\widehat u_{it}\right)\T,
+		\quad
+		\widehat u_{it}=\dot y_{it}-\dot x_{it}\T\widehat\beta_{\mathrm{FE}},
+	\end{align*}
+	which sums the scores within each unit before squaring, and similarly for $B_\Delta$ and for pooled \gls{ols}.
+	These standard errors are \emph{clustered by unit}:
+	they allow arbitrary serial correlation and heteroskedasticity within a unit,
+	and they only need $N\to\infty$, since units are independent.
+\end{remark}
+
+\begin{remark}[Degrees of Freedom and Incidental Parameters]\label{rmk-dof}
+	Suppose $u_{it}$ is \gls{iid} $\normaldistribution(0,\sigma_u^2)$ and independent of $X_i$.
+	Then $B=\sigma_u^2A$, so the asymptotic variance is $\sigma_u^2A\inv$, and it remains to estimate $\sigma_u^2$.
+	Treating $\alpha_1,...,\alpha_N$ as parameters, the log-likelihood is
+	\begin{align*}
+		-\frac{NT}2\log\sigma_u^2-\frac1{2\sigma_u^2}\sum_{i=1}^N\sum_{t=1}^T(y_{it}-x_{it}\T\beta-\alpha_i)^2,
+	\end{align*}
+	which is maximized by the \gls{lsdv} estimates of \autoref{prop-lsdv},
+	that is $\widehat\beta_{\mathrm{FE}}$ and the $\widehat\alpha_i$ of \autoref{rmk-estimating-alpha},
+	and by $\widehat\sigma_u^2=\sum_{i,t}\widehat u_{it}^2/(NT)$, where $\widehat u_{it}=\dot y_{it}-\dot x_{it}\T\widehat\beta_{\mathrm{FE}}$ are the residuals.
+	But fitting $\widehat\alpha_i$ to the $T$ observations of unit $i$ absorbs part of the errors:
+	with $\beta$ known, the residuals of unit $i$ are $\dot u_i=Q_Tu_i$, and since $\operatorname{tr}(Q_T)=T-1$,
+	\begin{align*}
+		\E\left(\sum_{t=1}^T\dot u_{it}^2\given[\middle] X_i\right)=\sigma_u^2\operatorname{tr}(Q_T)=(T-1)\sigma_u^2.
+	\end{align*}
+	Estimating $\beta$ costs another $k$ in total, so $\E(\sum_{i,t}\widehat u_{it}^2\given X)=(N(T-1)-k)\sigma_u^2$, and
+	\begin{align*}
+		\widehat\sigma_u^2=\frac1{NT}\sum_{i=1}^N\sum_{t=1}^T\widehat u_{it}^2\pto\frac{T-1}T\sigma_u^2.
+	\end{align*}
+	This is the example of \textcite{neyman-scott-1948}.
+	Each $\widehat\alpha_i$ has an error that does not vanish as $N\to\infty$, and unlike the moment condition for $\beta$ in \autoref{rmk-estimating-alpha},
+	the squared residual $(y_{it}-x_{it}\T\beta-c_i)^2$ does depend on $c_i$, so the error feeds into $\widehat\sigma_u^2$.
+
+	Here the fix is simple: divide by $N(T-1)-k$, the degrees of freedom left after estimating $N+k$ parameters.
+	The \gls{lsdv} regression does this automatically, since it counts the $N$ dummies.
+	But \gls{ols} of $\dot y_{it}$ on $\dot x_{it}$ divides by $NT-k$, which also converges to $\sigma_u^2(T-1)/T$,
+	so its standard errors are too small by a factor of about $\sqrt{(T-1)/T}$.
+	In nonlinear models, there is usually no such simple correction.
+\end{remark}
+
+\begin{remark}[FD or FE?]\label{rmk-fd-or-fe}
+	Both are consistent under strict exogeneity, so the choice is about efficiency, which depends on the serial correlation of $u_{it}$.
+	\begin{enumerate}
+		\item If $u_{it}$ is serially uncorrelated with constant variance, then $\Delta u_{it}$ is serially correlated:
+			$\cov(\Delta u_{it},\Delta u_{i,t-1})=-\sigma_u^2$, a correlation of $-1/2$.
+			\gls{fe} is more efficient.
+		\item If $u_{it}$ is a random walk, then $\Delta u_{it}$ is serially uncorrelated, and \gls{fd} is more efficient.
+	\end{enumerate}
+	\autoref{prop-fd-gls} makes the first case precise.
+	In practice, the clustered standard errors are valid for either estimator, whatever the serial correlation.
+\end{remark}
+
+\section{Random-Effect Methods}
+
+In the \gls{re} model, we have an explicit model for the individual effect.
+The difference with \gls{fe} is that in \gls{fe}, $\alpha_i$ is left unrestricted and must be removed by a transformation,
+which also removes the variation between units.
+In \gls{re}, $\alpha_i$ is restricted to be uncorrelated with $X_i$ or modeled explicitly,
+and the problem becomes how to handle the serial correlation it induces in the composite error.
+
+\begin{assumption}[Random Effects]\label{ass-re}
+	In addition to strict exogeneity, $\E(a_i\given X_i)=0$, and conditional on $X_i$,
+	$a_i$ and $u_i$ are uncorrelated with $\var(a_i\given X_i)=\sigma_a^2$ and $\var(u_i\given X_i)=\sigma_u^2I_T$.
+\end{assumption}
+
+\begin{remark}[The Composite Error]
+	Stacking the $T$ observations of unit $i$,
+	\begin{align*}
+		y_i=\mu\one_T+X_i\beta+v_i,
+		\quad
+		v_i=a_i\one_T+u_i.
+	\end{align*}
+	Under \autoref{ass-re}, $\E(v_i\given X_i)=0$, so pooled \gls{ols} is consistent, but
+	\begin{align*}
+		V=\var(v_i\given X_i)=\sigma_u^2I_T+\sigma_a^2\one_T\one_T\T:
+	\end{align*}
+	even if $u_{it}$ is serially uncorrelated, $v_{it}$ and $v_{is}$ share $a_i$, with correlation $\sigma_a^2/(\sigma_a^2+\sigma_u^2)$ for every $s\ne t$.
+	\gls{gls} accounts for this.
+\end{remark}
+
+\begin{definition}[Random-Effects GLS]
+	Let $W_i=[\one_T\ X_i]$ and $\vartheta=(\mu,\beta\T)\T$.
+	The \gls{re} estimator is given by the familiar \gls{gls} formula
+	\begin{align*}
+		\widehat\vartheta_{\mathrm{RE}}=\left(\sum_{i=1}^NW_i\T V\inv W_i\right)\inv\sum_{i=1}^NW_i\T V\inv y_i.
+	\end{align*}
+\end{definition}
+
+\begin{proposition}[Quasi-Demeaning]\label{prop-quasi-demeaning}
+	% Write $V=\sigma_u^2I_T+T\sigma_a^2P_T=\sigma_u^2Q_T+(\sigma_u^2+T\sigma_a^2)P_T$. Then
+	The inverse variance is given by
+	\begin{gather*}
+		V\inv=\frac1{\sigma_u^2}Q_T+\frac1{\sigma_u^2+T\sigma_a^2}P_T,
+		\quad
+		V^{-1/2}
+		% =\frac1{\sigma_u}\left(Q_T+(1-\theta)P_T\right)
+		=\frac1{\sigma_u}\left(I_T-\theta P_T\right),
+		\shortintertext{where}
+		\theta=1-\sqrt{\frac{\sigma_u^2}{\sigma_u^2+T\sigma_a^2}}\in[0,1).
+	\end{gather*}
+	The \gls{re} \gls{gls} estimator $\widehat\vartheta_{\mathrm{RE}}$ is \gls{ols} of the \emph{quasi-demeaned} outcome $y_{it}^*=y_{it}-\theta\overline y_i$
+	on $x_{it}^*=x_{it}-\theta\overline x_i$ and the constant $1-\theta$:
+	\begin{align*}
+		y_{it}^*=(1-\theta)\mu+x_{it}^{*\Tsymb}\beta+v_{it}^*
+		\quad\text{with}\quad
+		v_{it}^*=v_{it}-\theta\overline v_i.
+	\end{align*}
+\end{proposition}
+\begin{proof}
+	$Q_T$ and $P_T$ are orthogonal projections with $Q_T+P_T=I_T$ and $Q_TP_T=0$,
+	so a matrix $cQ_T+dP_T$ with $c,d>0$ has inverse $c\inv Q_T+d\inv P_T$ and square root $\sqrt cQ_T+\sqrt dP_T$.
+	Since $\one_T\one_T\T=TP_T$, we have $V=\sigma_u^2I_T+T\sigma_a^2P_T=\sigma_u^2Q_T+(\sigma_u^2+T\sigma_a^2)P_T$.
+	Apply this to $V$, and note that $\sigma_u/\sqrt{\sigma_u^2+T\sigma_a^2}=1-\theta$ and $Q_T+(1-\theta)P_T=I_T-\theta P_T$.
+	\gls{gls} is \gls{ols} after premultiplying by $V^{-1/2}$, and the factor $1/\sigma_u$ cancels.
+\end{proof}
+
+\begin{remark}[Three Estimators, One Family]\label{rmk-family}
+	Every vector splits into its within part $Q_Ty_i$ and its between part $P_Ty_i$.
+	The three estimators differ only in how much weight they give to the between part:
+	\begin{align*}
+		\text{pooled \gls{ols}:}&\quad I_T=Q_T+P_T,\\
+		\text{\gls{re}:}&\quad I_T-\theta P_T=Q_T+(1-\theta)P_T,\\
+		\text{\gls{fe}:}&\quad Q_T=Q_T+0\cdot P_T.
+	\end{align*}
+	\gls{fe} discards the between variation, which is contaminated by $\alpha_i$ if $\alpha_i$ is correlated with $x_{it}$.
+	Pooled \gls{ols} weights it fully, and \gls{re} downweights it by $1-\theta$, the weight that is efficient under \autoref{ass-re}.
+	If $\sigma_a^2=0$, then $\theta=0$ and \gls{re} is pooled \gls{ols};
+	as $T\sigma_a^2/\sigma_u^2\to\infty$, $\theta\to1$ and \gls{re} approaches \gls{fe}.
+	If $\alpha_i$ is correlated with $x_{it}$, \gls{re} is inconsistent,
+	but typically less so than pooled \gls{ols}, since it gives the contaminated between variation less weight.
+\end{remark}
+
+\begin{remark}[Feasible GLS]
+	The variance components are unknown.
+	Let $\widehat v_{it}$ be the residuals from pooled \gls{ols}, which is consistent under \autoref{ass-re}.
+	The diagonal and off-diagonal entries of $V$ give
+	\begin{align*}
+		\widehat\sigma_a^2+\widehat\sigma_u^2=\frac1{NT}\sum_{i=1}^N\sum_{t=1}^T\widehat v_{it}^2,
+		\quad
+		\widehat\sigma_a^2=\frac1{NT(T-1)}\sum_{i=1}^N\sum_{s\ne t}\widehat v_{is}\widehat v_{it},
+	\end{align*}
+	where the second sum includes both orders of each pair.
+	Substituting $\widehat\sigma_a^2$ and $\widehat\sigma_u^2$ into $\theta$ gives feasible \gls{gls},
+	which has the same asymptotic distribution as the infeasible version.
+\end{remark}
+
+\subsection{Mundlak Projection}\label{sec-mundlak}
+
+\begin{definition}[Correlated Random Effects]
+	Instead of assuming $\alpha_i$ uncorrelated with $X_i$, model the correlation through the time averages of the regressors:
+	\begin{align}\label{eq-mundlak}
+		\alpha_i=\mu+\overline x_i\T\gamma+\eta_i,
+	\end{align}
+	where $\E(\eta_i\given X_i)=0$.
+	Substituting into \eqref{eq-model} gives the augmented regression
+	\begin{align}\label{eq-augmented}
+		y_{it}=\mu+x_{it}\T\beta+\overline x_i\T\gamma+\eta_i+u_{it},
+	\end{align}
+	whose individual effect $\eta_i$ is mean independent of the regressors $(x_{it},\overline x_i)$.
+	\gls{re} is the special case $\gamma=0$.
+\end{definition}
+
+\begin{proposition}[Mundlak]\label{prop-mundlak}
+	Estimating the augmented regression \eqref{eq-augmented} by pooled \gls{ols} or by \gls{re} \gls{gls}, feasible or not,
+	gives $\widehat\beta_{\mathrm{FE}}$ as the estimate of $\beta$.
+\end{proposition}
+\begin{proof}
+	By \autoref{prop-quasi-demeaning}, \gls{re} \gls{gls} is \gls{ols} after quasi-demeaning with some $\theta\in[0,1)$,
+	and pooled \gls{ols} is the case $\theta=0$.
+	Quasi-demeaning turns $1$ and $\overline x_i$ into $1-\theta$ and $(1-\theta)\overline x_i$,
+	and $x_{it}$ and $y_{it}$ into $x_{it}^*=\dot x_{it}+(1-\theta)\overline x_i$ and $y_{it}^*=\dot y_{it}+(1-\theta)\overline y_i$.
+	So the quasi-demeaned regression is
+	\begin{align*}
+		y_{it}^*
+		&=(1-\theta)\mu+x_{it}^{*\Tsymb}\beta+(1-\theta)\overline x_i\T\gamma+v_{it}^*\\
+		&=(1-\theta)\mu+\dot x_{it}\T\beta+(1-\theta)\overline x_i\T(\beta+\gamma)+v_{it}^*,
+	\end{align*}
+	where $v_{it}^*$ is the quasi-demeaned $\eta_i+u_{it}$.
+	Reparametrizing does not change the fitted coefficient on $\dot x_{it}$, which is $\beta$.
+	The other regressors, $1-\theta$ and $(1-\theta)\overline x_i$, are constant within each unit,
+	and $\sum_{t=1}^T\dot x_{it}=0$, so $\dot x_{it}$ is orthogonal to both.
+	By the \gls{fwl} theorem, the coefficient on $\dot x_{it}$ is that of \gls{ols} of $y_{it}^*$ on $\dot x_{it}$ alone, and
+	\begin{align*}
+		\sum_{i,t}\dot x_{it}y_{it}^*=\sum_{i,t}\dot x_{it}\dot y_{it}+(1-\theta)\sum_i\overline y_i\sum_t\dot x_{it}=\sum_{i,t}\dot x_{it}\dot y_{it},
+	\end{align*}
+	so the coefficient is $\widehat\beta_{\mathrm{FE}}$.
+\end{proof}
+
+\begin{remark}[The Variance of $\eta_i$]
+	\autoref{prop-mundlak} is purely algebraic: it holds for any $\theta\in[0,1)$, whatever the variance of $\eta_i+u_{it}$.
+	The factors $1-\theta$ also cancel in the coefficient on $(1-\theta)\overline x_i$,
+	so pooled \gls{ols} and \gls{re} \gls{gls} give identical estimates of both $\beta$ and $\gamma$.
+	In particular, there is no efficiency to gain from weighting: the variance only matters for the standard errors.
+	If, in addition, $\var(\eta_i\given X_i)=\sigma_\eta^2$ and $u_i$ is as in \autoref{ass-re},
+	then the composite error has the \gls{re} variance with $\sigma_\eta^2$ in place of $\sigma_a^2$,
+	and the usual \gls{re} \gls{gls} standard errors are valid.
+	Otherwise, the standard errors should be clustered by unit.
+\end{remark}
+
+\begin{remark}[What Mundlak Shows]
+	\autoref{prop-mundlak} is due to \textcite{mundlak-1978}, and it reconciles the two views of \autoref{rmk-parameter-or-data}.
+	Once the correlation between $\alpha_i$ and the regressors is modeled through $\overline x_i$,
+	\gls{re} and \gls{fe} give the same estimate of $\beta$:
+	the term $\overline x_i\T\gamma$ absorbs all the between variation in $x_{it}$, so only the within variation identifies $\beta$, exactly as in \gls{fe}.
+	Two further uses follow.
+	\begin{enumerate}
+		\item A test of $H_0:\gamma=0$ in \eqref{eq-augmented} is a test of the \gls{re} assumption against \gls{fe}.
+			With clustered standard errors, it is valid even if $u_{it}$ is serially correlated or heteroskedastic.
+		\item Time-invariant regressors $z_i$ can be added to \eqref{eq-augmented}.
+			Their coefficients, which \gls{fe} cannot identify, are identified if $\eta_i$ is uncorrelated with $z_i$,
+			an assumption weaker than \gls{re} since $\alpha_i$ may still be correlated with $\overline x_i$.
+	\end{enumerate}
+\end{remark}
+
+\vfill
+\section*{Acronyms}
+\printglossaries
+
+{\sloppy\printbibliography[heading=bibintoc,title={References}]}
+
+\end{document}
